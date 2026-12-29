@@ -4239,16 +4239,70 @@ float lampShadow(int i,vec3 p,vec3 n) {
       };
 
       const __prevApplyWheel2 = window.__applyCarWheel;
+      const __clsHub = new THREE.Group();
+      __clsHub.name = "CLS 63 AMG steering wheel hub";
+      __clsHub.visible = false;
+      const __clsBadgeCanvas = document.createElement("canvas");
+      __clsBadgeCanvas.width = __clsBadgeCanvas.height = 256;
+      const __clsBadgeCtx = __clsBadgeCanvas.getContext("2d");
+      __clsBadgeCtx.fillStyle = "#111318";
+      __clsBadgeCtx.fillRect(0, 0, 256, 256);
+      __clsBadgeCtx.strokeStyle = "#d9dde2";
+      __clsBadgeCtx.lineWidth = 9;
+      __clsBadgeCtx.beginPath();
+      __clsBadgeCtx.arc(128, 128, 117, 0, TAU);
+      __clsBadgeCtx.stroke();
+      __clsBadgeCtx.strokeStyle = "#e7ebef";
+      __clsBadgeCtx.lineWidth = 12;
+      __clsBadgeCtx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI / 2 + i * TAU / 3;
+        __clsBadgeCtx.beginPath();
+        __clsBadgeCtx.moveTo(128, 128);
+        __clsBadgeCtx.lineTo(128 + Math.cos(a) * 78, 128 + Math.sin(a) * 78);
+        __clsBadgeCtx.stroke();
+      }
+      __clsBadgeCtx.font = "bold 30px Arial";
+      __clsBadgeCtx.textAlign = "center";
+      __clsBadgeCtx.fillStyle = "#e7ebef";
+      __clsBadgeCtx.fillText("AMG", 128, 226);
+      const __clsBadgeTex = new THREE.CanvasTexture(__clsBadgeCanvas);
+      __clsBadgeTex.colorSpace = THREE.SRGBColorSpace;
+      const __clsBadge = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0212, 48),
+        new THREE.MeshPhysicalMaterial({ map: __clsBadgeTex, roughness: 0.22, metalness: 0.36, clearcoat: 0.85 })
+      );
+      __clsBadge.position.set(0, 0, 0.0084);
+      __clsHub.add(__clsBadge);
+      root.add(__clsHub);
+      const __clsStripe = new THREE.Mesh(
+        new THREE.TorusGeometry(0.178, 0.0192, 10, 12, 0.13),
+        new THREE.MeshStandardMaterial({ color: 0xc92822, roughness: 0.42, metalness: 0.08 })
+      );
+      __clsStripe.rotation.z = Math.PI * 0.5 - 0.065;
+      __clsStripe.visible = false;
+      root.add(__clsStripe);
       window.__applyCarWheel = (car) => {
         const id = car?.id || "e34";
-        if (id === "w124" || id === "cls63") {
+        if (id === "w124") {
           ensureW124Wheel();
           for (const m of __e34CenterMeshes) m.visible = false;
           __e34BadgeMesh.visible = false;
           __vazWheel.visible = false;
           __w124Wheel.visible = true;
+          __clsHub.visible = false;
+          __clsStripe.visible = false;
+        } else if (id === "cls63") {
+          for (const m of __e34CenterMeshes) m.visible = true;
+          __e34BadgeMesh.visible = false;
+          __vazWheel.visible = false;
+          __w124Wheel.visible = false;
+          __clsHub.visible = true;
+          __clsStripe.visible = true;
         } else {
           __w124Wheel.visible = false;
+          __clsHub.visible = false;
+          __clsStripe.visible = false;
           __prevApplyWheel2(car);
         }
       };
@@ -4641,7 +4695,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const __allHands = [speedHand, tachHand, fuelHand, tempHand];
       window.__applyCarCluster = (car) => {
         const id = car?.id || "e34";
-        const isLada = id === "vaz2107", isMk = id === "mark2", isMerc = id === "w124" || id === "cls63";
+        const isLada = id === "vaz2107", isMk = id === "mark2", isCls = id === "cls63", isMerc = id === "w124" || isCls;
         dialMaxSpeed = car?.dialMaxSpeed || 240;
         dialMaxRpm = (car?.dialMaxRpm || 7) * 1000;
 
@@ -4681,14 +4735,15 @@ float lampShadow(int i,vec3 p,vec3 n) {
         } else {
           // Authentic VAZ-2107 white-on-matte-black incandescent illumination (Photos 1, 2, 3!),
           // Optitron cyan-white on Mark II, warm emerald-ivory VDO on W124
-          const fg = isLada ? "#f2f1eb" : isMk ? "#e6f5ff" : "#e3ecd7";
-          const mid = isLada ? "#cac9c2" : isMk ? "#65bfe8" : "#92c499";
-          const smallC = isLada ? "#90908b" : isMk ? "#4795c8" : "#649c73";
-          const redC = isLada ? "#e83424" : isMk ? "#ff2e48" : "#e84a2a";
+          const fg = isLada ? "#f2f1eb" : isMk ? "#e6f5ff" : isCls ? "#f4f5f7" : "#e3ecd7";
+          const mid = isLada ? "#cac9c2" : isMk ? "#65bfe8" : isCls ? "#aeb7c2" : "#92c499";
+          const smallC = isLada ? "#90908b" : isMk ? "#4795c8" : isCls ? "#788493" : "#649c73";
+          const redC = isLada ? "#e83424" : isMk || isCls ? "#ed2638" : "#e84a2a";
           const ambC = "#ffb842";
           rect(-162, -67, 324, 134, isLada ? "#060607" : "#050605");
           if (isLada) mainTexMat.color.setRGB(1.16, 1.14, 1.06);
           else if (isMk) mainTexMat.color.setRGB(1.34, 1.72, 2.04);
+          else if (isCls) mainTexMat.color.setRGB(1.72, 1.48, 1.42);
           else mainTexMat.color.setRGB(1.26, 1.54, 1.16);
           ecoHand.visible = !(isMk || isLada);
 
@@ -4740,6 +4795,12 @@ float lampShadow(int i,vec3 p,vec3 n) {
               drawOdo(0, 11.2, "0214", 4.5, 5.7, true);
               text("km/h", 0, 26.2, 4.4, mid, 0.9);
               text("TOURERV", 0, 33.4, 2.9, fg, 0.92);
+            } else if (isCls) {
+              drawOdo(0, -11.8, "064128", 4.35, 6.0, false);
+              drawOdo(0, 11.2, "0214", 4.5, 5.7, true);
+              text("km/h", 0, 26.4, 4.4, mid, 0.9);
+              text("CLS 63", 0, 32.2, 2.8, fg, 0.92);
+              text("AMG", 0, 38.6, 2.3, redC, 0.95);
             } else {
               drawOdo(0, -11.8, "218405", 4.35, 6.0, false);
               drawOdo(0, 11.2, "1084", 4.5, 5.7, true);
@@ -4751,7 +4812,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
 
           const drawTach = (cx) => local(cx, -8, () => {
             const maxR = car.dialMaxRpm || 7;
-            const redFrom = isLada ? 6 : isMk ? 7.2 : 6;
+            const redFrom = isLada ? 6 : isMk ? 7.2 : isCls ? 6.4 : 6;
             const rStart = -111 + 221 * (redFrom / maxR);
             if (isLada) ring(40.15, -111 + 221 * (5.5 / maxR), rStart, 4.6, ambC);
             ring(40.15, rStart, 110, isLada ? 4.8 : 5.3, redC);
@@ -4776,6 +4837,14 @@ float lampShadow(int i,vec3 p,vec3 n) {
               ring(38.6, 138, 196, 2.6, "#5ed2ff");
               ring(38.6, 196, 224, 3.0, "#ff3b4f");
               text("BOOST · bar", 0, 24.2, 2.8, mid, 0.84);
+            } else if (isCls) {
+              ring(40, 132, 228, 7, "#23090c");
+              for (let k = 0; k <= 20; k++) {
+                const t = 226 - 92 * k / 20;
+                tick(42, t, k % 5 === 0 ? 5.2 : 2.5, k % 5 === 0 ? 1.0 : 0.42, k % 5 === 0 ? fg : mid);
+                if (k % 5 === 0) label(k, 33.4, t, 3.7, mid, 0.82);
+              }
+              text("AMG", 0, 24.2, 3.2, redC, 0.9);
             } else {
               ring(40, 132, 228, 7, "#0e1510");
               for (let k = 0; k <= 20; k++) {
@@ -17482,7 +17551,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       const __dialsBaseX = dials.position.x, __hubBaseX = hub.position.x;
       window.__applyCarInterior = (car) => {
         const id = car?.id || "e34";
-        const isVaz = id === "vaz2107", isMk = id === "mark2", isMb = id === "w124" || id === "cls63";
+        const isVaz = id === "vaz2107", isMk = id === "mark2", isCls = id === "cls63", isMb = id === "w124" || isCls;
         dash.visible = true;
         stack.visible = true;
         vazExtras.visible = isVaz;
@@ -17506,6 +17575,10 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
           trim.map = carbonTex; trim.color.setHex(0xffffff); trim.roughness = 0.34; trim.metalness = 0.25;
           vinyl.color.setHex(0x1b1e24);
           knobMesh.scale.set(1.04, 1.04, 1.04);
+        } else if (isCls) {
+          trim.map = carbonTex; trim.color.setHex(0xced2d8); trim.roughness = 0.32; trim.metalness = 0.24;
+          vinyl.color.setHex(0x17191d);
+          knobMesh.scale.set(1.04, 1.06, 1.04);
         } else if (isMb) {
           trim.map = woodTex; trim.color.setHex(0xffffff); trim.roughness = 0.26; trim.metalness = 0.06;
           vinyl.color.setHex(0x1f1e1d);
