@@ -1,0 +1,95 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Accept Android SDK licenses & install Platform 35 / Build Tools 35
+        run: |
+          SDKMGR="$(command -v sdkmanager || ls -1 $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Bundle optimized index.html into APK assets
+        run: |
+          mkdir -p android-app/app/src/main/assets
+          python3 - <<'PY'
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+          flag = "<script>window.__ANDROID_APP__=true;</script>"
+          assert "<head>" in html
+          html = html.replace("<head>", "<head>" + flag, 1)
+          old_guard = "if(!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches))return;"
+          new_guard = "if(!window.__ANDROID_APP__&&!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches))return;"
+          assert old_guard in html, "handheld guard not found"
+          html = html.replace(old_guard, new_guard, 1)
+          with open("android-app/app/src/main/assets/index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          print("Bundled assets/index.html:", len(html), "chars")
+          if __import__("os").path.exists("forest-fire.html"):
+              with open("forest-fire.html", "r", encoding="utf-8") as f:
+                  ff = f.read()
+              ff = ff.replace("<head>", "<head>" + flag, 1)
+              if old_guard in ff:
+                  ff = ff.replace(old_guard, new_guard, 1)
+              with open("android-app/app/src/main/assets/forest-fire.html", "w", encoding="utf-8") as f:
+                  f.write(ff)
+              print("Bundled assets/forest-fire.html:", len(ff), "chars")
+          PY
+
+      - name: Build APK
+        working-directory: android-app
+        run: gradle --no-daemon assembleDebug
+
+      - name: Copy APK to friendly filename
+        run: |
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk severny-les-ny-mod.apk
+          ls -lh severny-les-ny-mod.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: severny-les-ny-mod-apk
+          path: severny-les-ny-mod.apk
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: "−34° Новогодний Мод (Android APK)"
+          body: |
+            Готовый оффлайн APK-установщик игры **«−34° — Новогодний Мод»** для Android 7.0+.
+
+            ### Особенности сборки
+            - Работает **полностью оффлайн** (весь `index.html` встроен внутрь APK).
+            - Включён облегчённый мобильный движок (`handheld` / `lightPhone`) и пресет графики **Низкие** по умолчанию для стабильного FPS без лагов (можно переключать в `Пауза → Салон и декор → Графика`: *Картошка / Низкие / Средние / Ультра*).
+            - Масштабирование рендера (`sizeDrive`) привязано к выбранному пресету графики.
+            - Полноэкранный горизонтальный режим (`sensorLandscape`), поддержка выреза камеры, экран не гаснет.
+            - Внутри: **Снегурочка**, все новогодние украшения, **МКПП** (`+` / `−`), сущность в зеркале **выключена по умолчанию**.
+          files: severny-les-ny-mod.apk
+          make_latest: "true"
